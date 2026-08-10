@@ -531,7 +531,7 @@
   }
 
   .rate-table {
-    width: 100%;
+    min-width: 500px;
     border-collapse: collapse;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
@@ -1650,7 +1650,7 @@ function calculate() {
   html += sliderRow('Tax rate', 'sim-tax', (inputs.taxRate * 100).toFixed(2), 1.0, 2.5, 0.05, '%');
   html += sliderRow('Insurance', 'sim-ins', inputs.insuranceMonthly.toFixed(0), 100, 300, 25, '$/mo');
   html += `</div>`;
-  html += `<div id="rateTableContainer"></div>`;
+  html += `<div id="rateTableContainer" style="overflow-x:auto;-webkit-overflow-scrolling:touch"></div>`;
   html += `</div></div>`;
 
   // Deal insights
