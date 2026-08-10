@@ -1107,7 +1107,7 @@
         <input type="number" id="scanLtv" value="75" min="50" max="85" style="width:100px" oninput="renderScanSheet()">
       </div>
     </div>
-    <div id="scanSheetTable"></div>
+    <div id="scanSheetTable" style="overflow-x:auto;-webkit-overflow-scrolling:touch"></div>
     <p style="font-size:11px;color:var(--text-dim);margin-top:8px">Each cell = minimum monthly rent for DSCR 1.0. Based on refi loan amount = LTV × ARV.</p>
   </div>
 </div>
@@ -2314,7 +2314,7 @@ function renderScanSheet() {
 
   function scanPmt(r,n,pv) { if(r===0) return pv/n; const x=Math.pow(1+r,n); return pv*r*x/(x-1); }
 
-  let html = '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:8px 6px;color:var(--text-dim);font-size:12px;border-bottom:2px solid var(--border)">ARV</th>';
+  let html = '<table style="min-width:600px;border-collapse:collapse;font-size:13px;white-space:nowrap"><thead><tr><th style="text-align:left;padding:8px 6px;color:var(--text-dim);font-size:12px;border-bottom:2px solid var(--border)">ARV</th>';
   rates.forEach(r => { html += '<th style="text-align:center;padding:8px 6px;color:var(--text-dim);font-size:12px;border-bottom:2px solid var(--border)">' + r.toFixed(1) + '%</th>'; });
   html += '</tr></thead><tbody>';
 
