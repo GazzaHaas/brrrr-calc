@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRRRR Deal Calculator</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232733;
+    --border: #2e3344;
+    --text: #e4e6ed;
+    --text-dim: #8b8fa3;
+    --accent: #6c8cff;
+    --accent-dim: #4a6ad4;
+    --green: #34d399;
+    --green-bg: rgba(52,211,153,0.1);
+    --red: #f87171;
+    --red-bg: rgba(248,113,113,0.1);
+    --yellow: #fbbf24;
+    --yellow-bg: rgba(251,191,36,0.1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  header p {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  .panel h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-dim);
+    margin: 20px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-label:first-of-type { margin-top: 0; }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .field label {
+    font-size: 13px;
+    color: var(--text-dim);
+    min-width: 170px;
+    flex-shrink: 0;
+  }
+
+  .field input, .field select {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    min-width: 0;
+  }
+
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .field .unit {
+    font-size: 12px;
+    color: var(--text-dim);
+    min-width: 30px;
+  }
+
+  .field input[type="number"] { font-variant-numeric: tabular-nums; }
+
+  .property-strip {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .property-strip::-webkit-scrollbar { height: 6px; }
+  .property-strip::-webkit-scrollbar-track { background: transparent; }
+  .property-strip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .property-card {
+    flex: 0 0 210px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .property-card:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+
+  .property-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .property-card .card-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .property-card .card-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+  }
+
+  .property-card .card-stat {
+    font-size: 11px;
+  }
+
+  .property-card .card-stat .stat-label {
+    color: var(--text-dim);
+  }
+
+  .property-card .card-stat .stat-value {
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .property-card .saved-badge {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--green);
+    background: var(--green-bg);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .property-card .delete-card-btn {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--text-dim);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .property-card:hover .delete-card-btn { opacity: 1; }
+  .property-card .delete-card-btn:hover { color: var(--red); }
+
+  .add-property-card {
+    flex: 0 0 100px;
+    min-height: 100px;
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    gap: 4px;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+  .add-property-card:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--surface2);
+  }
+  .add-property-card .plus-icon {
+    font-size: 28px;
+    line-height: 1;
+    font-weight: 300;
+  }
+
+  .btn-calculate {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: background 0.15s;
+  }
+
+  .btn-calculate:hover { background: var(--accent-dim); }
+
+  .btn-secondary {
+    padding: 8px 16px;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); }
+
+  .btn-danger {
+    padding: 4px 10px;
+    background: transparent;
+    color: var(--red);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-danger:hover { border-color: var(--red); background: var(--red-bg); }
+
+  .inputs-panel .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0 24px;
+  }
+
+  .inputs-panel .section-label {
+    grid-column: 1 / -1;
+  }
+
+  .inputs-panel .collapsible-body {
+    grid-column: 1 / -1;
+    display: none;
+  }
+
+  .inputs-panel .collapsible-body.open {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0 24px;
+  }
+
+  .inputs-panel .btn-calculate {
+    grid-column: 1 / -1;
+  }
+
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .results-table th, .results-table td {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .results-table th {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text);
+    text-align: right;
+    background: var(--surface);
+  }
+
+  .results-table th:first-child { text-align: left; }
+
+  .results-table td:first-child {
+    text-align: left;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .results-table td {
+    text-align: right;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .results-table .row-group-label td {
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-dim);
+    padding-top: 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .results-hero {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  .results-actions { margin-top: 12px; }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    font-size: 14px;
+  }
+
+  .result-row .label { color: var(--text-dim); }
+  .result-row .value { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+  .verdict {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  .verdict.pass { background: var(--green-bg); color: var(--green); }
+  .verdict.fail { background: var(--red-bg); color: var(--red); }
+  .verdict.warn { background: var(--yellow-bg); color: var(--yellow); }
+
+  .big-number {
+    font-size: 32px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    padding: 16px 0 4px;
+  }
+
+  .big-label {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 12px 0;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  .discount-note {
+    font-size: 12px;
+    color: var(--yellow);
+    background: var(--yellow-bg);
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 8px;
+  }
+
+  .breakeven-note {
+    font-size: 12px;
+    color: var(--accent);
+    background: rgba(108,140,255,0.1);
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 4px;
+  }
+
+  .deal-insights {
+    grid-column: 1 / -1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 8px;
+  }
+
+  .deal-insights .insight-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+
+  .insight-item {
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 3px 0;
+    display: flex;
+    gap: 8px;
+  }
+
+  .insight-icon { flex-shrink: 0; font-size: 13px; }
+  .insight-text { color: var(--text-dim); }
+  .insight-text strong { color: var(--text); font-weight: 600; }
+
+  .rate-widget {
+    grid-column: 1 / -1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 12px;
+  }
+
+  .rate-widget .widget-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .rate-widget-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 860px) {
+    .rate-widget-layout { grid-template-columns: 1fr; }
+  }
+
+  .rate-sliders { display: flex; flex-direction: column; gap: 10px; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .slider-row label {
+    font-size: 12px;
+    color: var(--text-dim);
+    min-width: 100px;
+    flex-shrink: 0;
+  }
+
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  .slider-row .slider-val {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    min-width: 50px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rate-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rate-table th {
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: right;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .rate-table th:first-child { text-align: left; }
+
+  .rate-table td {
+    padding: 4px 8px;
+    text-align: right;
+    color: var(--text);
+    border-bottom: 1px solid rgba(46,51,68,0.5);
+    white-space: nowrap;
+  }
+
+  .rate-table td:first-child {
+    text-align: left;
+    color: var(--text-dim);
+  }
+
+  .rate-table .current-row td { background: rgba(108,140,255,0.08); font-weight: 600; }
+  .rate-table .pass-cell { color: var(--green); }
+  .rate-table .fail-cell { color: var(--red); }
+  .rate-table .warn-cell { color: var(--yellow); }
+
+  .collapsible-header {
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .collapsible-header::before {
+    content: '\25B6';
+    font-size: 10px;
+    transition: transform 0.15s;
+  }
+
+  .collapsible-header.open::before { transform: rotate(90deg); }
+
+  .collapsible-body { display: none; }
+  .collapsible-body.open { display: block; }
+
+  .tooltip-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-dim);
+    cursor: help;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .tooltip-trigger:hover .tooltip-text { display: block; }
+
+  .tooltip-text {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--text);
+    width: 240px;
+    z-index: 10;
+    line-height: 1.4;
+    font-weight: 400;
+    white-space: normal;
+  }
+
+  /* Comparison table */
+  .compare-section {
+    margin-top: 24px;
+  }
+
+  .compare-section .panel { overflow-x: auto; }
+
+  .compare-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .compare-header h2 { margin-bottom: 0; }
+
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .compare-table th, .compare-table td {
+    padding: 6px 12px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .compare-table th {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+  }
+
+  .compare-table td:first-child,
+  .compare-table th:first-child {
+    text-align: left;
+    color: var(--text-dim);
+    font-weight: 400;
+    min-width: 180px;
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+  }
+
+  .compare-table th:first-child { font-weight: 600; color: var(--text); }
+
+  .compare-table tr:hover td { background: var(--surface2); }
+  .compare-table tr:hover td:first-child { background: var(--surface2); }
+
+  .compare-table .row-group-label td {
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-dim);
+    padding-top: 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .compare-table .best { color: var(--green); }
+  .compare-table .worst { color: var(--red); }
+
+  .saved-deal-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .btn-action-sm {
+    padding: 3px 8px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-action-sm:hover { border-color: var(--accent); color: var(--text); }
+
+  .save-btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .save-btn-row .btn-secondary { flex: 1; text-align: center; }
+
+  .api-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    flex-wrap: wrap;
+  }
+
+  .api-bar label {
+    font-size: 12px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .api-bar input {
+    flex: 1;
+    min-width: 200px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: monospace;
+  }
+
+  .api-bar input:focus { outline: none; border-color: var(--accent); }
+
+  .api-status {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .api-status.connected { color: var(--green); background: var(--green-bg); }
+  .api-status.none { color: var(--text-dim); background: var(--surface2); }
+
+  .btn-comps {
+    padding: 6px 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-comps:hover { background: var(--accent-dim); }
+  .btn-comps:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .comps-panel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 12px;
+  }
+
+  .comps-panel .comps-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+
+  .comps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px 16px;
+  }
+
+  .comp-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .comp-card .comp-label { color: var(--text-dim); font-size: 11px; }
+  .comp-card .comp-value { color: var(--text); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .comp-card .comp-range { color: var(--text-dim); font-size: 11px; margin-top: 2px; }
+
+  .comp-card.highlight { border-color: var(--accent); }
+
+  .btn-use-comp {
+    margin-top: 6px;
+    padding: 3px 8px;
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-use-comp:hover { background: rgba(108,140,255,0.1); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>BRRRR Deal Calculator</h1>
+    <p>Screen potential deals — purchase rule, DSCR, cash-on-cash, and breakeven targets</p>
+  </header>
+
+  <div class="api-bar">
+    <label>RentCast API Key</label>
+    <input type="password" id="apiKey" placeholder="Paste your key here — saved locally, never leaves your browser" oninput="saveApiKey()">
+    <span class="api-status none" id="apiStatus">No key</span>
+  </div>
+
+  <div class="property-strip" id="propertyStrip"></div>
+
+  <div class="layout">
+    <!-- INPUT PANEL -->
+    <div class="panel inputs-panel">
+      <h2>Deal Inputs</h2>
+
+      <div class="fields-grid">
+      <div class="section-label">Property</div>
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="name" placeholder="123 Main St">
+      </div>
+      <div class="field">
+        <label>Address</label>
+        <input type="text" id="address" placeholder="San Antonio, TX 78XXX">
+      </div>
+      <div class="field">
+        <label>Bedrooms</label>
+        <input type="number" id="bedrooms" step="1" min="0">
+        <span class="unit">bd</span>
+      </div>
+      <div class="field">
+        <label>Bathrooms</label>
+        <input type="number" id="bathrooms" step="0.5" min="0">
+        <span class="unit">ba</span>
+      </div>
+      <div class="field">
+        <label>Square footage</label>
+        <input type="number" id="sqft" step="1">
+        <span class="unit">SF</span>
+      </div>
+      <div class="field">
+        <label>Purchase price</label>
+        <input type="number" id="purchasePrice" step="1000">
+        <span class="unit">$</span>
+      </div>
+
+      <div class="section-label">ARV Estimate</div>
+      <div class="field">
+        <label>Renovated comp $/SF</label>
+        <input type="number" id="renovatedCompPsf" step="1">
+        <span class="unit">$/SF</span>
+      </div>
+      <div class="field">
+        <label>— OR — ARV override</label>
+        <input type="number" id="arvOverride" step="1000" placeholder="Leave blank to use comp $/SF">
+        <span class="unit">$</span>
+      </div>
+
+      <div class="section-label">Rehab</div>
+      <div class="field">
+        <label>Rehab tier</label>
+        <select id="rehabTier">
+          <option value="light">Light ($15/SF)</option>
+          <option value="moderate" selected>Moderate ($32/SF)</option>
+          <option value="heavy">Heavy ($55/SF)</option>
+          <option value="full_gut">Full gut ($110/SF)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>— OR — Rehab $/SF override</label>
+        <input type="number" id="rehabPsfOverride" step="1" placeholder="Leave blank to use tier">
+        <span class="unit">$/SF</span>
+      </div>
+      <div class="field">
+        <label>— OR — Rehab $ total override</label>
+        <input type="number" id="rehabTotalOverride" step="500" placeholder="Leave blank to use tier or $/SF">
+        <span class="unit">$</span>
+      </div>
+      <div class="field">
+        <label>Contingency</label>
+        <input type="number" id="contingencyPct" value="12" step="1">
+        <span class="unit">%</span>
+      </div>
+
+      <div class="section-label">Rental Income</div>
+      <div class="field">
+        <label>Monthly rent</label>
+        <input type="number" id="monthlyRent" step="50">
+        <span class="unit">$/mo</span>
+      </div>
+
+      <div class="section-label" style="display:flex;align-items:center;gap:8px">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;min-width:auto;margin:0">
+          <input type="checkbox" id="includeOpex" checked onchange="calculate()" style="accent-color:var(--accent);width:14px;height:14px;cursor:pointer">
+        </label>
+        <span class="collapsible-header" onclick="toggleSection('opexSection', this)">Operating Expenses</span>
+      </div>
+      <div id="opexSection" class="collapsible-body">
+        <div class="field">
+          <label>Vacancy rate
+            <span class="tooltip-trigger">?<span class="tooltip-text">Percentage of time the property sits empty between tenants. 8% ≈ 1 month/year vacant.</span></span>
+          </label>
+          <input type="number" id="vacancyPct" value="8" step="1">
+          <span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>Maintenance
+            <span class="tooltip-trigger">?<span class="tooltip-text">Ongoing repairs — leaky faucets, appliance fixes, etc. Typically 5-10% of rent.</span></span>
+          </label>
+          <input type="number" id="maintenancePct" value="5" step="1">
+          <span class="unit">% of rent</span>
+        </div>
+        <div class="field">
+          <label>CapEx reserves
+            <span class="tooltip-trigger">?<span class="tooltip-text">Saving for big-ticket replacements — roof, HVAC, water heater. Typically 5-8% of rent.</span></span>
+          </label>
+          <input type="number" id="capexPct" value="5" step="1">
+          <span class="unit">% of rent</span>
+        </div>
+        <div class="field">
+          <label>Property management
+            <span class="tooltip-trigger">?<span class="tooltip-text">If using a PM company, typically 8-10% of collected rent. Set to 0 if self-managing.</span></span>
+          </label>
+          <input type="number" id="pmPct" value="0" step="1">
+          <span class="unit">% of rent</span>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span class="collapsible-header" onclick="toggleSection('taxSection', this)">Taxes &amp; Insurance</span>
+      </div>
+      <div id="taxSection" class="collapsible-body">
+        <div class="field">
+          <label>Tax rate
+            <span class="tooltip-trigger">?<span class="tooltip-text">Effective property tax rate applied to ARV for the stabilized (Year 2+) estimate. Bexar County ballpark is ~1.9%.</span></span>
+          </label>
+          <input type="number" id="taxRate" value="1.9" step="0.1">
+          <span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>Seller's current tax bill
+            <span class="tooltip-trigger">?<span class="tooltip-text">If known (from MLS or BCAD), enter the seller's actual annual tax bill. This gives a more realistic Year 1 estimate before reassessment.</span></span>
+          </label>
+          <input type="number" id="sellerCurrentTax" step="100" placeholder="Optional — annual $">
+          <span class="unit">$/yr</span>
+        </div>
+        <div class="field">
+          <label>Tax basis override
+            <span class="tooltip-trigger">?<span class="tooltip-text">Force the stabilized annual tax to this exact dollar amount. Use when you know the post-reassessment bill already (e.g. recent sale).</span></span>
+          </label>
+          <input type="number" id="taxBasisOverride" step="100" placeholder="Optional — annual $">
+          <span class="unit">$/yr</span>
+        </div>
+        <div class="field">
+          <label>Monthly insurance</label>
+          <input type="number" id="insuranceMonthly" value="175" step="5">
+          <span class="unit">$/mo</span>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span class="collapsible-header" onclick="toggleSection('refiSection', this)">DSCR Refi Loan</span>
+      </div>
+      <div id="refiSection" class="collapsible-body">
+        <div class="field">
+          <label>Loan rate</label>
+          <input type="number" id="loanRate" value="7.0" step="0.1">
+          <span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>Loan term</label>
+          <input type="number" id="loanTermYears" value="30" step="1">
+          <span class="unit">yrs</span>
+        </div>
+        <div class="field">
+          <label>Refi LTV (% of ARV)</label>
+          <input type="number" id="refiLtv" value="75" step="1">
+          <span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>Refi points</label>
+          <input type="number" id="refiPoints" value="2.0" step="0.25">
+          <span class="unit">%</span>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span class="collapsible-header" onclick="toggleSection('hmSection', this)">Hard Money / Bridge</span>
+      </div>
+      <div id="hmSection" class="collapsible-body">
+        <div class="field">
+          <label>Hard money rate</label>
+          <input type="number" id="hmRate" value="11" step="0.5">
+          <span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>Hard money points</label>
+          <input type="number" id="hmPoints" value="2.0" step="0.25">
+          <span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>Hard money LTV (% ARV)</label>
+          <input type="number" id="hmLtvArv" value="72" step="1">
+          <span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>Hold period (rehab + seasoning)</label>
+          <input type="number" id="holdPeriodMonths" value="9" step="1">
+          <span class="unit">mo</span>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span class="collapsible-header" onclick="toggleSection('targetSection', this)">Target</span>
+      </div>
+      <div id="targetSection" class="collapsible-body">
+        <div class="field">
+          <label>Target all-in % of ARV</label>
+          <input type="number" id="targetArvPct" value="75" step="1">
+          <span class="unit">%</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn-calculate" onclick="calculate()" style="flex:1">Analyze Deal</button>
+        <button class="btn-comps" id="btnPullComps" onclick="pullComps()" style="padding:12px 20px;font-size:15px">Pull Comps</button>
+      </div>
+      </div><!-- /fields-grid -->
+      <div id="compsResults"></div>
+    </div>
+
+    <!-- RESULTS PANEL -->
+    <div class="panel results-panel" id="resultsPanel">
+      <h2>Results</h2>
+      <div class="empty-state" id="emptyState">
+        Enter deal inputs and hit Analyze
+      </div>
+      <div id="resultsContent" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- COMPARISON SECTION -->
+  <div class="compare-section" id="compareSection" style="display:none">
+    <div class="panel">
+      <div class="compare-header">
+        <h2>Saved Deals Comparison</h2>
+        <button class="btn-danger" onclick="clearAllDeals()">Clear All</button>
+      </div>
+      <div id="compareContent"></div>
+    </div>
+  </div>
+
+  <!-- DSCR BREAKEVEN SCAN SHEET -->
+  <div class="panel" style="margin-top:24px">
+    <h2>DSCR Breakeven Rent — Minimum $/mo for DSCR 1.0</h2>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin:16px 0">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:12px;color:var(--text-dim)">Loan Term (yrs)</label>
+        <input type="number" id="scanTerm" value="30" min="10" max="40" style="width:100px" oninput="renderScanSheet()">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:12px;color:var(--text-dim)">Tax Rate (%)</label>
+        <input type="number" id="scanTaxRate" value="1.9" step="0.1" min="0" max="5" style="width:100px" oninput="renderScanSheet()">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:12px;color:var(--text-dim)">Insurance ($/mo)</label>
+        <input type="number" id="scanInsurance" value="175" step="25" style="width:100px" oninput="renderScanSheet()">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label style="font-size:12px;color:var(--text-dim)">Refi LTV (%)</label>
+        <input type="number" id="scanLtv" value="75" min="50" max="85" style="width:100px" oninput="renderScanSheet()">
+      </div>
+    </div>
+    <div id="scanSheetTable"></div>
+    <p style="font-size:11px;color:var(--text-dim);margin-top:8px">Each cell = minimum monthly rent for DSCR 1.0. Based on refi loan amount = LTV × ARV.</p>
+  </div>
+</div>
+
+<script>
+const REHAB_BANDS = { light: 15, moderate: 32, heavy: 55, full_gut: 110 };
+
+const PRESETS = [
+  { name:"Lackland AFB 78242", address:"San Antonio, TX 78242", beds:3, baths:1, sqft:1156, purchasePrice:79900, arvOverride:183000, rehabTier:"heavy", monthlyRent:1250, contingencyPct:12 },
+  { name:"Division Ave 78211", address:"Division Ave, San Antonio, TX 78211", beds:3, baths:1, sqft:892, purchasePrice:99900, arvOverride:170000, rehabTier:"heavy", monthlyRent:1400, contingencyPct:12 },
+  { name:"Garden Court 78217", address:"Garden Court, San Antonio, TX 78217", beds:3, baths:2, sqft:1626, purchasePrice:140000, arvOverride:245000, rehabTier:"moderate", monthlyRent:1625, contingencyPct:12 },
+  { name:"630 Rocklyn Dr 78239", address:"630 Rocklyn Dr, San Antonio, TX 78239", beds:4, baths:2.5, sqft:2648, purchasePrice:318000, arvOverride:450000, rehabTotalOverride:30793, monthlyRent:2550, contingencyPct:12 },
+  { name:"6318 Port Royal 78244", address:"6318 Port Royal St, San Antonio, TX 78244", beds:4, baths:2, sqft:3288, purchasePrice:215000, arvOverride:335000, rehabTotalOverride:30793, monthlyRent:2000, contingencyPct:12 },
+  { name:"4815 Castle Stream 78218", address:"4815 Castle Stream, San Antonio, TX 78218", beds:4, baths:2, sqft:1366, purchasePrice:99000, arvOverride:210000, rehabTotalOverride:50000, monthlyRent:1300, contingencyPct:12 },
+  { name:"818 Chalmers Ave 78211", address:"818 Chalmers Ave, San Antonio, TX 78211", beds:3, baths:1, sqft:892, purchasePrice:98000, arvOverride:175000, rehabTier:"heavy", monthlyRent:1250, contingencyPct:12 },
+  { name:"5310 Prairie Flower 78242", address:"5310 Prairie Flower, San Antonio, TX 78242", beds:3, baths:1, sqft:1296, purchasePrice:75000, arvOverride:160000, rehabTier:"heavy", monthlyRent:1200, contingencyPct:12 },
+  { name:"7614 Van Ness 78251", address:"7614 Van Ness, San Antonio, TX 78251", beds:3, baths:2.5, sqft:1702, purchasePrice:196000, arvOverride:257000, rehabTotalOverride:37000, monthlyRent:1575, contingencyPct:12 },
+];
+
+let lastResult = null;
+
+function getCustomProperties() {
+  try { return JSON.parse(localStorage.getItem('brrrr_custom_properties') || '[]'); }
+  catch { return []; }
+}
+
+function setCustomProperties(props) {
+  localStorage.setItem('brrrr_custom_properties', JSON.stringify(props));
+}
+
+function buildCard(p, index, isCustom) {
+  const arv = p.arvOverride || (p.sqft && p.renovatedCompPsf ? p.sqft * p.renovatedCompPsf : 0);
+  const card = document.createElement('div');
+  card.className = 'property-card';
+  card.dataset.index = index;
+  if (isCustom) card.dataset.custom = 'true';
+  card.onclick = (e) => {
+    if (e.target.closest('.delete-card-btn')) return;
+    document.querySelectorAll('.property-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    loadPreset(index);
+  };
+  const bdBa = [p.beds ? p.beds + 'bd' : '', p.baths ? p.baths + 'ba' : ''].filter(Boolean).join('/');
+  const deleteBtn = isCustom ? `<button class="delete-card-btn" title="Remove property" onclick="event.stopPropagation(); deleteCustomProperty(${index - PRESETS.length})">&times;</button>` : '';
+  card.innerHTML = `
+    ${deleteBtn}
+    <div class="card-name" title="${p.name}">${p.name}</div>
+    <div class="card-stats">
+      <div class="card-stat"><span class="stat-label">Price </span><span class="stat-value">$${(p.purchasePrice/1000).toFixed(0)}K</span></div>
+      <div class="card-stat"><span class="stat-label">ARV </span><span class="stat-value">$${(arv/1000).toFixed(0)}K</span></div>
+      <div class="card-stat"><span class="stat-label">Rent </span><span class="stat-value">$${p.monthlyRent?.toLocaleString() || '—'}</span></div>
+      <div class="card-stat"><span class="stat-label">${bdBa} </span><span class="stat-value">${p.sqft?.toLocaleString() || '—'} SF</span></div>
+    </div>`;
+  return card;
+}
+
+function initPresets() {
+  const strip = document.getElementById('propertyStrip');
+  strip.innerHTML = '';
+
+  PRESETS.forEach((p, i) => strip.appendChild(buildCard(p, i, false)));
+
+  const custom = getCustomProperties();
+  custom.forEach((p, ci) => strip.appendChild(buildCard(p, PRESETS.length + ci, true)));
+
+  const addCard = document.createElement('div');
+  addCard.className = 'add-property-card';
+  addCard.onclick = () => addNewProperty();
+  addCard.innerHTML = `<span class="plus-icon">+</span><span>Add Deal</span>`;
+  strip.appendChild(addCard);
+}
+
+function addNewProperty() {
+  const name = document.getElementById('name').value.trim();
+  if (!name) { alert('Enter a property name first, then click Add Deal.'); return; }
+
+  const prop = {
+    name: name,
+    address: document.getElementById('address').value || '',
+    beds: parseFloat(document.getElementById('bedrooms').value) || 0,
+    baths: parseFloat(document.getElementById('bathrooms').value) || 0,
+    sqft: parseFloat(document.getElementById('sqft').value) || 0,
+    purchasePrice: parseFloat(document.getElementById('purchasePrice').value) || 0,
+    arvOverride: parseFloat(document.getElementById('arvOverride').value) || 0,
+    renovatedCompPsf: parseFloat(document.getElementById('renovatedCompPsf').value) || 0,
+    rehabTier: document.getElementById('rehabTier').value,
+    rehabPsfOverride: parseFloat(document.getElementById('rehabPsfOverride').value) || 0,
+    rehabTotalOverride: parseFloat(document.getElementById('rehabTotalOverride').value) || 0,
+    contingencyPct: parseFloat(document.getElementById('contingencyPct').value) || 12,
+    monthlyRent: parseFloat(document.getElementById('monthlyRent').value) || 0,
+  };
+
+  const custom = getCustomProperties();
+  custom.push(prop);
+  setCustomProperties(custom);
+
+  const newIndex = PRESETS.length + custom.length - 1;
+  initPresets();
+  updateCardBadges();
+
+  document.querySelectorAll('.property-card').forEach(c => c.classList.remove('active'));
+  const newCard = document.querySelector(`.property-card[data-index="${newIndex}"]`);
+  if (newCard) newCard.classList.add('active');
+  activePresetIndex = newIndex;
+  saveToProperty();
+}
+
+function deleteCustomProperty(ci) {
+  const custom = getCustomProperties();
+  if (ci < 0 || ci >= custom.length) return;
+
+  const deletedGlobalIndex = PRESETS.length + ci;
+  custom.splice(ci, 1);
+  setCustomProperties(custom);
+
+  const saves = getPropertySaves();
+  delete saves[deletedGlobalIndex];
+  const newSaves = {};
+  Object.keys(saves).forEach(k => {
+    const idx = parseInt(k);
+    if (idx > deletedGlobalIndex) newSaves[idx - 1] = saves[k];
+    else newSaves[idx] = saves[k];
+  });
+  setPropertySaves(newSaves);
+
+  if (activePresetIndex === deletedGlobalIndex) activePresetIndex = null;
+  else if (activePresetIndex > deletedGlobalIndex) activePresetIndex--;
+
+  initPresets();
+  updateCardBadges();
+  if (activePresetIndex !== null) {
+    const card = document.querySelector(`.property-card[data-index="${activePresetIndex}"]`);
+    if (card) card.classList.add('active');
+  }
+}
+
+let activePresetIndex = null;
+
+function getPropertySaves() {
+  try { return JSON.parse(localStorage.getItem('brrrr_property_saves') || '{}'); }
+  catch { return {}; }
+}
+
+function setPropertySaves(saves) {
+  localStorage.setItem('brrrr_property_saves', JSON.stringify(saves));
+}
+
+function saveToProperty() {
+  if (activePresetIndex === null) return;
+  const fields = {
+    name: document.getElementById('name').value,
+    address: document.getElementById('address').value,
+    bedrooms: document.getElementById('bedrooms').value,
+    bathrooms: document.getElementById('bathrooms').value,
+    sqft: document.getElementById('sqft').value,
+    purchasePrice: document.getElementById('purchasePrice').value,
+    renovatedCompPsf: document.getElementById('renovatedCompPsf').value,
+    arvOverride: document.getElementById('arvOverride').value,
+    rehabTier: document.getElementById('rehabTier').value,
+    rehabPsfOverride: document.getElementById('rehabPsfOverride').value,
+    rehabTotalOverride: document.getElementById('rehabTotalOverride').value,
+    contingencyPct: document.getElementById('contingencyPct').value,
+    monthlyRent: document.getElementById('monthlyRent').value,
+    sellerCurrentTax: document.getElementById('sellerCurrentTax').value,
+    taxBasisOverride: document.getElementById('taxBasisOverride').value,
+    taxRate: document.getElementById('taxRate').value,
+    insuranceMonthly: document.getElementById('insuranceMonthly').value,
+    loanRate: document.getElementById('loanRate').value,
+    loanTermYears: document.getElementById('loanTermYears').value,
+    refiLtv: document.getElementById('refiLtv').value,
+    refiPoints: document.getElementById('refiPoints').value,
+    hmRate: document.getElementById('hmRate').value,
+    hmPoints: document.getElementById('hmPoints').value,
+    hmLtvArv: document.getElementById('hmLtvArv').value,
+    holdPeriodMonths: document.getElementById('holdPeriodMonths').value,
+    targetArvPct: document.getElementById('targetArvPct').value,
+    vacancyPct: document.getElementById('vacancyPct').value,
+    maintenancePct: document.getElementById('maintenancePct').value,
+    capexPct: document.getElementById('capexPct').value,
+    pmPct: document.getElementById('pmPct').value,
+    includeOpex: document.getElementById('includeOpex').checked,
+  };
+  const saves = getPropertySaves();
+  saves[activePresetIndex] = fields;
+  setPropertySaves(saves);
+  updateCardBadges();
+}
+
+function clearPropertySave() {
+  if (activePresetIndex === null) return;
+  const saves = getPropertySaves();
+  delete saves[activePresetIndex];
+  setPropertySaves(saves);
+  updateCardBadges();
+  loadPreset(activePresetIndex);
+}
+
+function updateCardBadges() {
+  const saves = getPropertySaves();
+  document.querySelectorAll('.property-card').forEach((card, i) => {
+    let badge = card.querySelector('.saved-badge');
+    if (saves[i]) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'saved-badge';
+        badge.textContent = 'Saved';
+        card.appendChild(badge);
+      }
+    } else if (badge) {
+      badge.remove();
+    }
+  });
+}
+
+function getPresetData(i) {
+  if (i < PRESETS.length) return PRESETS[i];
+  return getCustomProperties()[i - PRESETS.length];
+}
+
+function loadPreset(i) {
+  activePresetIndex = i;
+  const saves = getPropertySaves();
+  const saved = saves[i];
+
+  if (saved) {
+    Object.keys(saved).forEach(key => {
+      const el = document.getElementById(key);
+      if (!el) return;
+      if (el.type === 'checkbox') el.checked = saved[key];
+      else el.value = saved[key];
+    });
+  } else {
+    const p = getPresetData(i);
+    if (!p) return;
+    document.getElementById('name').value = p.name || '';
+    document.getElementById('address').value = p.address || 'San Antonio, TX';
+    document.getElementById('bedrooms').value = p.beds || '';
+    document.getElementById('bathrooms').value = p.baths || '';
+    document.getElementById('sqft').value = p.sqft || '';
+    document.getElementById('purchasePrice').value = p.purchasePrice || '';
+    document.getElementById('renovatedCompPsf').value = p.renovatedCompPsf || '';
+    document.getElementById('arvOverride').value = p.arvOverride || '';
+    document.getElementById('rehabTier').value = p.rehabTier || 'moderate';
+    document.getElementById('rehabPsfOverride').value = p.rehabPsfOverride || '';
+    document.getElementById('rehabTotalOverride').value = p.rehabTotalOverride || '';
+    document.getElementById('contingencyPct').value = p.contingencyPct ?? 12;
+    document.getElementById('monthlyRent').value = p.monthlyRent || '';
+    document.getElementById('sellerCurrentTax').value = p.sellerCurrentTax || '';
+    document.getElementById('taxBasisOverride').value = p.taxBasisOverride || '';
+    document.getElementById('taxRate').value = p.taxRate ?? 1.9;
+    document.getElementById('insuranceMonthly').value = p.insuranceMonthly ?? 175;
+    document.getElementById('loanRate').value = p.loanRate ?? 7.0;
+    document.getElementById('loanTermYears').value = p.loanTermYears ?? 30;
+    document.getElementById('refiLtv').value = p.refiLtv ?? 75;
+    document.getElementById('refiPoints').value = p.refiPoints ?? 2.0;
+    document.getElementById('hmRate').value = p.hmRate ?? 11;
+    document.getElementById('hmPoints').value = p.hmPoints ?? 2.0;
+    document.getElementById('hmLtvArv').value = p.hmLtvArv ?? 72;
+    document.getElementById('holdPeriodMonths').value = p.holdPeriodMonths ?? 9;
+    document.getElementById('targetArvPct').value = p.targetArvPct ?? 75;
+    document.getElementById('vacancyPct').value = p.vacancyPct ?? 8;
+    document.getElementById('maintenancePct').value = p.maintenancePct ?? 5;
+    document.getElementById('capexPct').value = p.capexPct ?? 5;
+    document.getElementById('pmPct').value = p.pmPct ?? 0;
+  }
+  calculate();
+}
+
+function toggleSection(id, header) {
+  document.getElementById(id).classList.toggle('open');
+  header.classList.toggle('open');
+}
+
+function getNum(id) {
+  const v = document.getElementById(id).value;
+  return v === '' ? null : parseFloat(v);
+}
+
+function fmt(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+function fmtPct(n) { return (n * 100).toFixed(1) + '%'; }
+
+function monthlyPI(loan, annualRate, termYears) {
+  if (loan <= 0) return 0;
+  const r = annualRate / 12;
+  const n = termYears * 12;
+  if (r === 0) return loan / n;
+  return loan * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+}
+
+function runCalc(inputs) {
+  const { sqft, purchasePrice, arv, rehabCost, contingencyPct, monthlyRent,
+          taxRate, sellerCurrentTax, taxBasisOverride, insuranceMonthly,
+          loanRate, loanTermYears, refiLtv, refiPoints,
+          hmRate, hmPoints, hmLtvArv, holdMonths, targetArvPct,
+          vacancyPct, maintenancePct, capexPct, pmPct } = inputs;
+
+  const allInCost = purchasePrice + rehabCost;
+  const allInPctArv = allInCost / arv;
+  const passes7075 = allInPctArv <= 0.75;
+
+  const targetAllIn = targetArvPct * arv;
+  const targetPurchasePrice = targetAllIn - rehabCost;
+  const discountNeeded = purchasePrice > 0 ? (purchasePrice - targetPurchasePrice) / purchasePrice : 0;
+
+  const refiLoan = refiLtv * arv;
+  const pi = monthlyPI(refiLoan, loanRate, loanTermYears);
+
+  let stabilizedAnnualTax;
+  if (taxBasisOverride != null) {
+    stabilizedAnnualTax = taxBasisOverride;
+  } else {
+    stabilizedAnnualTax = arv * taxRate;
+  }
+  const stabilizedMonthlyTax = stabilizedAnnualTax / 12;
+
+  let year1AnnualTax = sellerCurrentTax != null ? sellerCurrentTax : stabilizedAnnualTax;
+  const year1MonthlyTax = year1AnnualTax / 12;
+
+  const monthlyPiti = pi + stabilizedMonthlyTax + insuranceMonthly;
+  const dscr = monthlyPiti > 0 ? monthlyRent / monthlyPiti : 0;
+  const passesDscr = dscr >= 1.0;
+
+  const cashLeftSimple = allInCost - refiLoan;
+
+  const hmLoan = Math.min(allInCost, hmLtvArv * arv);
+  const cashToClose = Math.max(0, allInCost - hmLoan);
+  const hmInterest = hmLoan * hmRate * (holdMonths / 12);
+  const hmPointsCost = hmLoan * hmPoints;
+  const refiPointsCost = refiLoan * refiPoints;
+  const totalFinancingCost = hmInterest + hmPointsCost + refiPointsCost;
+  const trueAllIn = allInCost + totalFinancingCost;
+  const trueCashLeft = trueAllIn - refiLoan;
+
+  // Operating expenses
+  const monthlyVacancy = monthlyRent * vacancyPct;
+  const monthlyMaintenance = monthlyRent * maintenancePct;
+  const monthlyCapex = monthlyRent * capexPct;
+  const monthlyPM = monthlyRent * pmPct;
+  const totalMonthlyOpex = monthlyVacancy + monthlyMaintenance + monthlyCapex + monthlyPM;
+  const effectiveRent = monthlyRent - totalMonthlyOpex;
+
+  // Breakeven: rent needed for DSCR = 1.0
+  const rentForDscr1 = monthlyPiti;
+
+  // Breakeven: purchase price to hit target ARV %
+  const breakEvenPurchase = targetAllIn - rehabCost;
+
+  // Cash-on-cash return (uses true cashflow including opex)
+  const monthlyCashflowBeforeOpex = monthlyRent - monthlyPiti;
+  const monthlyCashflowAfterOpex = effectiveRent - monthlyPiti;
+  const annualCashflow = monthlyCashflowBeforeOpex * 12;
+  const annualCashflowAfterOpex = monthlyCashflowAfterOpex * 12;
+  const cashOnCash = trueCashLeft > 0 ? annualCashflow / trueCashLeft : null;
+  const cashOnCashAfterOpex = trueCashLeft > 0 ? annualCashflowAfterOpex / trueCashLeft : null;
+
+  return {
+    arv, rehabCost, allInCost, allInPctArv, passes7075,
+    targetPurchasePrice: breakEvenPurchase, discountNeeded, targetArvPct,
+    refiLoan, pi, stabilizedMonthlyTax, year1MonthlyTax, insuranceMonthly,
+    monthlyPiti, monthlyRent, dscr, passesDscr,
+    cashLeftSimple, hmLoan, cashToClose, hmInterest, hmPointsCost,
+    refiPointsCost, totalFinancingCost, trueAllIn, trueCashLeft,
+    rentForDscr1, annualCashflow, cashOnCash,
+    monthlyVacancy, monthlyMaintenance, monthlyCapex, monthlyPM,
+    totalMonthlyOpex, effectiveRent,
+    monthlyCashflowBeforeOpex, monthlyCashflowAfterOpex,
+    annualCashflowAfterOpex, cashOnCashAfterOpex,
+    holdMonths, hmRate, hmPoints: hmPointsCost, refiPts: refiPointsCost,
+    purchasePrice, sellerCurrentTax,
+    name: inputs.name, address: inputs.address, sqft,
+  };
+}
+
+function gatherInputs() {
+  const sqft = getNum('sqft');
+  const purchasePrice = getNum('purchasePrice');
+  const renovatedCompPsf = getNum('renovatedCompPsf');
+  const arvOverride = getNum('arvOverride');
+  const rehabTier = document.getElementById('rehabTier').value;
+  const rehabPsfOverride = getNum('rehabPsfOverride');
+  const rehabTotalOverride = getNum('rehabTotalOverride');
+  const contingencyPct = (getNum('contingencyPct') ?? 12) / 100;
+  const monthlyRent = getNum('monthlyRent') || 0;
+  const taxRate = (getNum('taxRate') ?? 1.9) / 100;
+  const sellerCurrentTax = getNum('sellerCurrentTax');
+  const taxBasisOverride = getNum('taxBasisOverride');
+  const insuranceMonthly = getNum('insuranceMonthly') ?? 175;
+  const loanRate = (getNum('loanRate') ?? 7) / 100;
+  const loanTermYears = getNum('loanTermYears') ?? 30;
+  const refiLtv = (getNum('refiLtv') ?? 75) / 100;
+  const refiPoints = (getNum('refiPoints') ?? 2) / 100;
+  const hmRate = (getNum('hmRate') ?? 11) / 100;
+  const hmPoints = (getNum('hmPoints') ?? 2) / 100;
+  const hmLtvArv = (getNum('hmLtvArv') ?? 72) / 100;
+  const holdMonths = getNum('holdPeriodMonths') ?? 9;
+  const targetArvPct = (getNum('targetArvPct') ?? 75) / 100;
+  const includeOpex = document.getElementById('includeOpex').checked;
+  const vacancyPct = includeOpex ? (getNum('vacancyPct') ?? 8) / 100 : 0;
+  const maintenancePct = includeOpex ? (getNum('maintenancePct') ?? 5) / 100 : 0;
+  const capexPct = includeOpex ? (getNum('capexPct') ?? 5) / 100 : 0;
+  const pmPct = includeOpex ? (getNum('pmPct') ?? 0) / 100 : 0;
+
+  if (!sqft || !purchasePrice) return { error: 'Need at least square footage and purchase price.' };
+
+  let arv;
+  if (arvOverride != null) { arv = arvOverride; }
+  else if (renovatedCompPsf != null) { arv = sqft * renovatedCompPsf; }
+  else return { error: 'Need either renovated comp $/SF or an ARV override.' };
+
+  let rehabCost;
+  if (rehabTotalOverride != null) {
+    rehabCost = rehabTotalOverride * (1 + contingencyPct);
+  } else {
+    const rehabPsf = rehabPsfOverride != null ? rehabPsfOverride : REHAB_BANDS[rehabTier];
+    rehabCost = sqft * rehabPsf * (1 + contingencyPct);
+  }
+
+  return {
+    name: document.getElementById('name').value || 'Unnamed Deal',
+    address: document.getElementById('address').value || '',
+    sqft, purchasePrice, arv, rehabCost, contingencyPct, monthlyRent,
+    taxRate, sellerCurrentTax, taxBasisOverride, insuranceMonthly,
+    loanRate, loanTermYears, refiLtv, refiPoints,
+    hmRate, hmPoints, hmLtvArv, holdMonths, targetArvPct,
+    vacancyPct, maintenancePct, capexPct, pmPct,
+  };
+}
+
+function calculate() {
+  const inputs = gatherInputs();
+  if (inputs.error) { alert(inputs.error); return; }
+
+  const r = runCalc(inputs);
+  lastResult = { inputs, result: r };
+
+  document.getElementById('emptyState').style.display = 'none';
+  const rc = document.getElementById('resultsContent');
+  rc.style.display = 'block';
+
+  const passColor = r.passes7075 ? 'var(--green)' : 'var(--red)';
+  const dscrColor = r.passesDscr ? 'var(--green)' : r.dscr >= 0.9 ? 'var(--yellow)' : 'var(--red)';
+  const cfBeforeColor = r.monthlyCashflowBeforeOpex >= 0 ? 'var(--green)' : 'var(--red)';
+  const cfAfterColor = r.monthlyCashflowAfterOpex >= 0 ? 'var(--green)' : 'var(--red)';
+
+  let html = '';
+
+  // Hero: DSCR + purchase rule
+  html += `<div class="results-hero">`;
+  html += `<div class="big-number" style="color:${dscrColor}">${r.dscr.toFixed(2)}</div>`;
+  html += `<div class="big-label">DSCR (stabilized tax) &mdash; <span class="verdict ${r.passesDscr ? 'pass' : r.dscr >= 0.9 ? 'warn' : 'fail'}">${r.passesDscr ? 'PASS' : 'FAIL'}</span>
+    &nbsp;&nbsp;|&nbsp;&nbsp; All-in % of ARV: <span style="color:${passColor}">${fmtPct(r.allInPctArv)}</span> <span class="verdict ${r.passes7075 ? 'pass' : 'fail'}">${r.passes7075 ? 'PASS' : 'FAIL'}</span></div>`;
+  if (!r.passes7075) {
+    html += `<div class="discount-note" style="display:inline-block">Need purchase at ${fmt(r.targetPurchasePrice)} (${fmtPct(r.discountNeeded)} discount) to hit ${fmtPct(r.targetArvPct)} of ARV</div>`;
+  }
+  html += `</div>`;
+
+  // Results table
+  const cocResult = r.totalMonthlyOpex > 0 ? r.cashOnCashAfterOpex : r.cashOnCash;
+  const cocAnnual = r.totalMonthlyOpex > 0 ? r.annualCashflowAfterOpex : r.annualCashflow;
+  const trueCashStyle = r.trueCashLeft <= 0 ? 'color:var(--green)' : '';
+
+  html += `<table class="results-table"><thead><tr><th>Metric</th><th>${r.name || 'Deal'}</th></tr></thead><tbody>`;
+
+  // Key Metrics
+  html += tGroup('Key Metrics');
+  html += tRow('DSCR', `<span style="color:${dscrColor}">${r.dscr.toFixed(2)}</span>`);
+  html += tRow('All-in % of ARV', `<span style="color:${passColor}">${fmtPct(r.allInPctArv)}</span>`);
+  if (cocResult !== null && r.trueCashLeft > 0) {
+    const cocColor = cocResult >= 0.08 ? 'var(--green)' : cocResult >= 0 ? 'var(--yellow)' : 'var(--red)';
+    html += tRow('Cash-on-Cash Return', `<span style="color:${cocColor}">${fmtPct(cocResult)}</span>`);
+  } else if (r.trueCashLeft <= 0) {
+    html += tRow('Cash-on-Cash Return', `<span style="color:var(--green)">Infinite</span>`);
+  }
+  html += tRow('Monthly Cashflow (before opex)', `<span style="color:${cfBeforeColor}">${fmt(r.monthlyCashflowBeforeOpex)}/mo</span>`);
+  if (r.totalMonthlyOpex > 0) {
+    html += tRow('Monthly Cashflow (after opex)', `<span style="color:${cfAfterColor}">${fmt(r.monthlyCashflowAfterOpex)}/mo</span>`);
+  }
+
+  // Operating Expenses
+  if (r.totalMonthlyOpex > 0) {
+    html += tGroup('Operating Expenses');
+    html += tRow('Gross Rent', fmt(r.monthlyRent) + '/mo');
+    html += tRow('Vacancy', '-' + fmt(r.monthlyVacancy) + '/mo');
+    html += tRow('Maintenance', '-' + fmt(r.monthlyMaintenance) + '/mo');
+    html += tRow('CapEx Reserves', '-' + fmt(r.monthlyCapex) + '/mo');
+    if (r.monthlyPM > 0) html += tRow('Property Mgmt', '-' + fmt(r.monthlyPM) + '/mo');
+    html += tRow('Effective Rent', fmt(r.effectiveRent) + '/mo');
+  }
+
+  // Breakeven Targets
+  html += tGroup('Breakeven Targets');
+  html += tRow('Rent needed for DSCR 1.0', fmt(r.rentForDscr1) + '/mo');
+  const rentGap = r.rentForDscr1 - r.monthlyRent;
+  if (rentGap > 0) html += tRow('Rent gap', `<span style="color:var(--red)">+${fmt(rentGap)}/mo needed</span>`);
+  html += tRow('Purchase for ' + fmtPct(r.targetArvPct) + ' ARV', fmt(r.targetPurchasePrice));
+  if (!r.passes7075) html += tRow('Price reduction needed', `<span style="color:var(--red)">${fmt(r.purchasePrice - r.targetPurchasePrice)}</span>`);
+
+  // Cost Breakdown
+  html += tGroup('Cost Breakdown');
+  html += tRow('Purchase Price', fmt(r.purchasePrice));
+  html += tRow('Rehab Estimate', fmt(r.rehabCost));
+  html += tRow('All-in Cost', fmt(r.allInCost));
+  html += tRow('ARV', fmt(r.arv));
+
+  // Monthly PITI
+  html += tGroup('Monthly PITI (Stabilized)');
+  html += tRow('P&I', fmt(r.pi) + '/mo');
+  html += tRow('Tax (stabilized)', fmt(r.stabilizedMonthlyTax) + '/mo');
+  if (r.sellerCurrentTax != null) html += tRow('Tax (Year 1 honeymoon)', fmt(r.year1MonthlyTax) + '/mo');
+  html += tRow('Insurance', fmt(r.insuranceMonthly) + '/mo');
+  html += tRow('Total PITI', fmt(r.monthlyPiti) + '/mo');
+
+  // Financing
+  html += tGroup('Financing (' + r.holdMonths + 'mo hold)');
+  html += tRow('Hard Money Loan', fmt(r.hmLoan));
+  html += tRow('Cash to Close', fmt(r.cashToClose));
+  html += tRow('HM Interest', fmt(r.hmInterest));
+  html += tRow('HM Points', fmt(r.hmPoints));
+  html += tRow('Refi Points', fmt(r.refiPts));
+  html += tRow('Total Financing Cost', fmt(r.totalFinancingCost));
+
+  // Cash in Deal
+  html += tGroup('Cash in Deal');
+  html += tRow('Refi Loan', fmt(r.refiLoan));
+  html += tRow('Cash Left (simple)', fmt(r.cashLeftSimple));
+  html += tRow('TRUE All-in Cost', fmt(r.trueAllIn));
+  html += tRow('TRUE Cash Left in Deal', `<span style="${trueCashStyle}">${fmt(r.trueCashLeft)}</span>`);
+  if (r.trueCashLeft <= 0) html += tRow('', `<span style="color:var(--green);font-size:11px">Cash back at refi</span>`);
+
+  html += `</tbody></table>`;
+
+  // Rate comparison widget
+  html += `<div class="rate-widget">`;
+  html += `<div class="widget-title">Rate &amp; Sensitivity Comparison</div>`;
+  html += `<div class="rate-widget-layout">`;
+  html += `<div class="rate-sliders">`;
+  html += sliderRow('DSCR loan rate', 'sim-dscr-rate', (inputs.loanRate * 100).toFixed(1), 4, 10, 0.25, '%');
+  html += sliderRow('Hard money rate', 'sim-hm-rate', (inputs.hmRate * 100).toFixed(1), 8, 15, 0.5, '%');
+  html += sliderRow('Refi LTV', 'sim-ltv', (inputs.refiLtv * 100).toFixed(0), 60, 80, 1, '%');
+  html += sliderRow('Tax rate', 'sim-tax', (inputs.taxRate * 100).toFixed(2), 1.0, 2.5, 0.05, '%');
+  html += sliderRow('Insurance', 'sim-ins', inputs.insuranceMonthly.toFixed(0), 100, 300, 25, '$/mo');
+  html += `</div>`;
+  html += `<div id="rateTableContainer"></div>`;
+  html += `</div></div>`;
+
+  // Deal insights
+  html += `<div class="deal-insights">`;
+  html += `<div class="insight-title">Deal Insights</div>`;
+
+  if (r.passesDscr && r.passes7075) {
+    html += insight('green', 'This deal passes both the 75% ARV rule and DSCR 1.0 — it pencils out for BRRRR.');
+  }
+
+  if (!r.passes7075) {
+    const overpay = r.allInCost - (r.targetArvPct * r.arv);
+    html += insight('red', `All-in cost is <strong>${fmtPct(r.allInPctArv)}</strong> of ARV — over the 75% target by <strong>${fmt(overpay)}</strong>. You'd need the purchase price down to <strong>${fmt(r.targetPurchasePrice)}</strong> or a lower rehab budget to fix this.`);
+  } else {
+    html += insight('green', `All-in cost is <strong>${fmtPct(r.allInPctArv)}</strong> of ARV — under the 75% ceiling. Good equity position after refi.`);
+  }
+
+  if (!r.passesDscr) {
+    const gap = r.rentForDscr1 - r.monthlyRent;
+    html += insight('red', `DSCR is <strong>${r.dscr.toFixed(2)}</strong> — below 1.0, meaning PITI (<strong>${fmt(r.monthlyPiti)}/mo</strong>) exceeds rent. You'd need <strong>${fmt(gap)}/mo</strong> more rent or a lower refi amount to clear DSCR 1.0.`);
+    if (r.arv > 175000) {
+      html += insight('yellow', `ARV of <strong>${fmt(r.arv)}</strong> is above the ~$175K ceiling where SA rents can support DSCR 1.0 at 75% LTV / 7% rate. Higher ARV = bigger refi loan = bigger PITI, but rents don't scale to match.`);
+    }
+  } else {
+    const cushion = r.monthlyRent - r.monthlyPiti;
+    html += insight('green', `DSCR of <strong>${r.dscr.toFixed(2)}</strong> means rent covers PITI with <strong>${fmt(cushion)}/mo</strong> cushion before opex.`);
+  }
+
+  if (r.trueCashLeft <= 0) {
+    html += insight('green', `Refi pulls out <strong>all cash</strong> plus <strong>${fmt(Math.abs(r.trueCashLeft))}</strong> back — infinite cash-on-cash, recycling capital for the next deal.`);
+  } else if (r.trueCashLeft > 30000) {
+    html += insight('yellow', `<strong>${fmt(r.trueCashLeft)}</strong> trapped in the deal after refi. That's capital you can't redeploy. A lower purchase price or higher ARV would reduce this.`);
+  }
+
+  if (r.totalMonthlyOpex > 0 && r.monthlyCashflowBeforeOpex > 0 && r.monthlyCashflowAfterOpex < 0) {
+    html += insight('yellow', `Cashflow is positive before opex (<strong>${fmt(r.monthlyCashflowBeforeOpex)}/mo</strong>) but negative after (<strong>${fmt(r.monthlyCashflowAfterOpex)}/mo</strong>). Vacancy, maintenance, and capex reserves turn this cash-flow-negative in reality.`);
+  }
+
+  const rentPsf = r.sqft > 0 ? r.monthlyRent / r.sqft : 0;
+  if (rentPsf > 0 && rentPsf < 0.90) {
+    html += insight('yellow', `Rent is <strong>$${rentPsf.toFixed(2)}/SF</strong> — below the SA sweet spot of $1.00-$1.20/SF. Smaller, lower-ARV properties tend to have stronger rent ratios for BRRRR.`);
+  } else if (rentPsf >= 1.0) {
+    html += insight('green', `Rent of <strong>$${rentPsf.toFixed(2)}/SF</strong> is in the strong range for San Antonio BRRRR.`);
+  }
+
+  html += `</div>`;
+
+  // Save buttons
+  html += `<div class="results-actions"><div class="save-btn-row">
+    <button class="btn-secondary" onclick="saveToProperty()">Save to Property</button>
+    <button class="btn-secondary" onclick="saveDeal()">Save to Comparison</button>`;
+  if (activePresetIndex !== null && getPropertySaves()[activePresetIndex]) {
+    html += `<button class="btn-danger" onclick="clearPropertySave()" style="padding:8px 12px;font-size:13px">Reset to Defaults</button>`;
+  }
+  html += `</div></div>`;
+
+  rc.innerHTML = html;
+  updateRateTable();
+}
+
+function row(label, value) {
+  return `<div class="result-row"><span class="label">${label}</span><span class="value">${value}</span></div>`;
+}
+
+function tRow(label, value) {
+  return `<tr><td>${label}</td><td>${value}</td></tr>`;
+}
+
+function tGroup(text) {
+  return `<tr class="row-group-label"><td colspan="2">${text}</td></tr>`;
+}
+
+function insight(color, text) {
+  const icons = { green: '✅', red: '❌', yellow: '⚠️' };
+  return `<div class="insight-item"><span class="insight-icon">${icons[color]}</span><span class="insight-text">${text}</span></div>`;
+}
+
+function sliderRow(label, id, value, min, max, step, unit) {
+  return `<div class="slider-row">
+    <label>${label}</label>
+    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" oninput="updateRateTable()">
+    <span class="slider-val" id="${id}-val">${value}${unit}</span>
+  </div>`;
+}
+
+function updateRateTable() {
+  if (!lastResult) return;
+  const base = lastResult.inputs;
+
+  const dscrRate = parseFloat(document.getElementById('sim-dscr-rate').value);
+  const hmRate = parseFloat(document.getElementById('sim-hm-rate').value);
+  const ltv = parseFloat(document.getElementById('sim-ltv').value);
+  const taxRate = parseFloat(document.getElementById('sim-tax').value);
+  const ins = parseFloat(document.getElementById('sim-ins').value);
+
+  document.getElementById('sim-dscr-rate-val').textContent = dscrRate.toFixed(1) + '%';
+  document.getElementById('sim-hm-rate-val').textContent = hmRate.toFixed(1) + '%';
+  document.getElementById('sim-ltv-val').textContent = ltv.toFixed(0) + '%';
+  document.getElementById('sim-tax-val').textContent = taxRate.toFixed(2) + '%';
+  document.getElementById('sim-ins-val').textContent = ins.toFixed(0) + '$/mo';
+
+  const scenarios = [
+    { label: 'Current deal', lr: base.loanRate*100, hr: base.hmRate*100, lv: base.refiLtv*100, tr: base.taxRate*100, im: base.insuranceMonthly, isCurrent: true },
+    { label: 'Slider scenario', lr: dscrRate, hr: hmRate, lv: ltv, tr: taxRate, im: ins, isCurrent: false },
+    { label: 'Best case', lr: Math.min(dscrRate, base.loanRate*100) - 0.5, hr: Math.min(hmRate, base.hmRate*100) - 1, lv: ltv, tr: Math.min(taxRate, base.taxRate*100), im: Math.min(ins, base.insuranceMonthly), isCurrent: false },
+    { label: 'Worst case', lr: Math.max(dscrRate, base.loanRate*100) + 0.5, hr: Math.max(hmRate, base.hmRate*100) + 1, lv: ltv, tr: Math.max(taxRate, base.taxRate*100) + 0.1, im: Math.max(ins, base.insuranceMonthly) + 25, isCurrent: false },
+  ];
+
+  let html = '<table class="rate-table"><thead><tr>';
+  html += '<th>Scenario</th><th>DSCR Rate</th><th>HM Rate</th><th>LTV</th><th>DSCR</th><th>PITI</th><th>Cashflow</th><th>Cash Left</th>';
+  html += '</tr></thead><tbody>';
+
+  scenarios.forEach(s => {
+    const simInputs = Object.assign({}, base, {
+      loanRate: s.lr / 100,
+      hmRate: s.hr / 100,
+      refiLtv: s.lv / 100,
+      taxRate: s.tr / 100,
+      insuranceMonthly: s.im,
+    });
+    const sr = runCalc(simInputs);
+    const dscrCls = sr.dscr >= 1.0 ? 'pass-cell' : sr.dscr >= 0.9 ? 'warn-cell' : 'fail-cell';
+    const cfCls = sr.monthlyCashflowAfterOpex >= 0 ? 'pass-cell' : 'fail-cell';
+    const cf = sr.totalMonthlyOpex > 0 ? sr.monthlyCashflowAfterOpex : (sr.monthlyRent - sr.monthlyPiti);
+    const rowCls = s.isCurrent ? ' class="current-row"' : '';
+    html += `<tr${rowCls}>`;
+    html += `<td>${s.label}</td>`;
+    html += `<td>${s.lr.toFixed(1)}%</td>`;
+    html += `<td>${s.hr.toFixed(1)}%</td>`;
+    html += `<td>${s.lv.toFixed(0)}%</td>`;
+    html += `<td class="${dscrCls}">${sr.dscr.toFixed(2)}</td>`;
+    html += `<td>${fmt(sr.monthlyPiti)}</td>`;
+    html += `<td class="${cfCls}">${fmt(cf)}/mo</td>`;
+    html += `<td>${fmt(sr.trueCashLeft)}</td>`;
+    html += `</tr>`;
+  });
+
+  html += '</tbody></table>';
+  document.getElementById('rateTableContainer').innerHTML = html;
+}
+
+// -------------------------------------------------------
+// Deal saving & comparison
+// -------------------------------------------------------
+
+function getSavedDeals() {
+  try { return JSON.parse(localStorage.getItem('brrrr_saved_deals') || '[]'); }
+  catch { return []; }
+}
+
+function setSavedDeals(deals) {
+  localStorage.setItem('brrrr_saved_deals', JSON.stringify(deals));
+}
+
+function saveDeal() {
+  if (!lastResult) return;
+  const deals = getSavedDeals();
+  const entry = {
+    id: Date.now(),
+    inputs: lastResult.inputs,
+    result: lastResult.result,
+  };
+  deals.push(entry);
+  setSavedDeals(deals);
+  renderComparison();
+}
+
+function deleteDeal(id) {
+  const deals = getSavedDeals().filter(d => d.id !== id);
+  setSavedDeals(deals);
+  renderComparison();
+}
+
+function loadDealInputs(id) {
+  const deal = getSavedDeals().find(d => d.id === id);
+  if (!deal) return;
+  const p = deal.inputs;
+  document.getElementById('name').value = p.name || '';
+  document.getElementById('address').value = p.address || '';
+  document.getElementById('sqft').value = p.sqft || '';
+  document.getElementById('purchasePrice').value = p.purchasePrice || '';
+  document.getElementById('renovatedCompPsf').value = p.renovatedCompPsf || '';
+  document.getElementById('arvOverride').value = p.arvOverride || '';
+  document.getElementById('rehabTier').value = p.rehabTier || 'moderate';
+  document.getElementById('rehabPsfOverride').value = p.rehabPsfOverride || '';
+  document.getElementById('rehabTotalOverride').value = p.rehabTotalOverride || '';
+  document.getElementById('contingencyPct').value = (p.contingencyPct * 100) || 12;
+  document.getElementById('monthlyRent').value = p.monthlyRent || '';
+  document.getElementById('sellerCurrentTax').value = p.sellerCurrentTax || '';
+  document.getElementById('taxBasisOverride').value = p.taxBasisOverride || '';
+  document.getElementById('taxRate').value = p.taxRate ? (p.taxRate * 100) : 1.9;
+  document.getElementById('insuranceMonthly').value = p.insuranceMonthly || 175;
+  document.getElementById('loanRate').value = p.loanRate ? (p.loanRate * 100) : 7;
+  document.getElementById('loanTermYears').value = p.loanTermYears || 30;
+  document.getElementById('refiLtv').value = p.refiLtv ? (p.refiLtv * 100) : 75;
+  document.getElementById('refiPoints').value = p.refiPoints ? (p.refiPoints * 100) : 2;
+  document.getElementById('hmRate').value = p.hmRate ? (p.hmRate * 100) : 11;
+  document.getElementById('hmPoints').value = p.hmPoints ? (p.hmPoints * 100) : 2;
+  document.getElementById('hmLtvArv').value = p.hmLtvArv ? (p.hmLtvArv * 100) : 72;
+  document.getElementById('holdPeriodMonths').value = p.holdMonths || 9;
+  document.getElementById('targetArvPct').value = p.targetArvPct ? (p.targetArvPct * 100) : 73;
+  calculate();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function clearAllDeals() {
+  setSavedDeals([]);
+  renderComparison();
+}
+
+function renderComparison() {
+  const deals = getSavedDeals();
+  const section = document.getElementById('compareSection');
+  const content = document.getElementById('compareContent');
+
+  if (deals.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  // Find best/worst for highlighting
+  const dscrVals = deals.map(d => d.result.dscr);
+  const cocVals = deals.map(d => d.result.cashOnCash).filter(v => v !== null);
+  const arvPctVals = deals.map(d => d.result.allInPctArv);
+  const trueCashVals = deals.map(d => d.result.trueCashLeft);
+
+  const bestDscr = Math.max(...dscrVals);
+  const bestArvPct = Math.min(...arvPctVals);
+  const bestCoc = cocVals.length ? Math.max(...cocVals) : null;
+  const bestTrueCash = Math.min(...trueCashVals);
+
+  let html = '<table class="compare-table"><thead><tr><th>Metric</th>';
+  deals.forEach(d => {
+    html += `<th>${d.result.name || 'Deal'}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // Actions row
+  html += '<tr><td></td>';
+  deals.forEach(d => {
+    html += `<td><div class="saved-deal-actions">
+      <button class="btn-action-sm" onclick="loadDealInputs(${d.id})">Load</button>
+      <button class="btn-danger" onclick="deleteDeal(${d.id})">X</button>
+    </div></td>`;
+  });
+  html += '</tr>';
+
+  // Key metrics group
+  html += groupLabel('Key Metrics', deals.length);
+  html += compareRow('DSCR', deals, d => d.result.dscr.toFixed(2), d => d.result.dscr, 'high');
+  html += compareRow('All-in % ARV', deals, d => fmtPct(d.result.allInPctArv), d => d.result.allInPctArv, 'low');
+  html += compareRow('Cash-on-Cash', deals, d => d.result.cashOnCash !== null && d.result.trueCashLeft > 0 ? fmtPct(d.result.cashOnCash) : (d.result.trueCashLeft <= 0 ? 'Infinite' : 'N/A'), d => d.result.cashOnCash ?? -999, 'high');
+  html += compareRow('Monthly Cashflow', deals, d => fmt(d.result.monthlyRent - d.result.monthlyPiti) + '/mo', d => d.result.monthlyRent - d.result.monthlyPiti, 'high');
+
+  // Breakevens group
+  html += groupLabel('Breakeven Targets', deals.length);
+  html += compareRow('Rent for DSCR 1.0', deals, d => fmt(d.result.rentForDscr1) + '/mo', null, null);
+  html += compareRow('Purchase for ARV target', deals, d => fmt(d.result.targetPurchasePrice), null, null);
+
+  // Cost group
+  html += groupLabel('Costs', deals.length);
+  html += compareRow('Purchase Price', deals, d => fmt(d.result.purchasePrice), d => d.result.purchasePrice, 'low');
+  html += compareRow('Rehab', deals, d => fmt(d.result.rehabCost), null, null);
+  html += compareRow('All-in Cost', deals, d => fmt(d.result.allInCost), d => d.result.allInCost, 'low');
+  html += compareRow('ARV', deals, d => fmt(d.result.arv), d => d.result.arv, 'high');
+
+  // PITI group
+  html += groupLabel('Monthly PITI', deals.length);
+  html += compareRow('P&I', deals, d => fmt(d.result.pi), null, null);
+  html += compareRow('Tax (stabilized)', deals, d => fmt(d.result.stabilizedMonthlyTax), null, null);
+  html += compareRow('Insurance', deals, d => fmt(d.result.insuranceMonthly), null, null);
+  html += compareRow('Total PITI', deals, d => fmt(d.result.monthlyPiti), d => d.result.monthlyPiti, 'low');
+  html += compareRow('Rent', deals, d => fmt(d.result.monthlyRent), d => d.result.monthlyRent, 'high');
+
+  // Financing group
+  html += groupLabel('Financing & True Cost', deals.length);
+  html += compareRow('Total Financing Cost', deals, d => fmt(d.result.totalFinancingCost), d => d.result.totalFinancingCost, 'low');
+  html += compareRow('TRUE All-in', deals, d => fmt(d.result.trueAllIn), d => d.result.trueAllIn, 'low');
+  html += compareRow('TRUE Cash Left', deals, d => fmt(d.result.trueCashLeft), d => d.result.trueCashLeft, 'low');
+
+  html += '</tbody></table>';
+  content.innerHTML = html;
+}
+
+function groupLabel(text, colCount) {
+  return `<tr class="row-group-label"><td colspan="${colCount + 1}">${text}</td></tr>`;
+}
+
+function compareRow(label, deals, formatter, valueFn, bestDir) {
+  let bestIdx = -1;
+  if (valueFn && bestDir && deals.length > 1) {
+    let bestVal = bestDir === 'high' ? -Infinity : Infinity;
+    deals.forEach((d, i) => {
+      const v = valueFn(d);
+      if (v === null || v === -999) return;
+      if ((bestDir === 'high' && v > bestVal) || (bestDir === 'low' && v < bestVal)) {
+        bestVal = v;
+        bestIdx = i;
+      }
+    });
+  }
+
+  let html = `<tr><td>${label}</td>`;
+  deals.forEach((d, i) => {
+    const cls = i === bestIdx && deals.length > 1 ? ' class="best"' : '';
+    html += `<td${cls}>${formatter(d)}</td>`;
+  });
+  html += '</tr>';
+  return html;
+}
+
+// Enter key triggers calculate
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') calculate();
+});
+
+// --- RentCast API integration ---
+
+function saveApiKey() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (key) {
+    localStorage.setItem('brrrr_rentcast_key', key);
+    document.getElementById('apiStatus').textContent = 'Key saved';
+    document.getElementById('apiStatus').className = 'api-status connected';
+  } else {
+    localStorage.removeItem('brrrr_rentcast_key');
+    document.getElementById('apiStatus').textContent = 'No key';
+    document.getElementById('apiStatus').className = 'api-status none';
+  }
+}
+
+function loadApiKey() {
+  const key = localStorage.getItem('brrrr_rentcast_key') || '';
+  document.getElementById('apiKey').value = key;
+  if (key) {
+    document.getElementById('apiStatus').textContent = 'Key saved';
+    document.getElementById('apiStatus').className = 'api-status connected';
+  }
+}
+
+async function rentcastFetch(endpoint, params) {
+  const key = localStorage.getItem('brrrr_rentcast_key');
+  if (!key) { alert('Enter your RentCast API key first.'); return null; }
+  const qs = new URLSearchParams(params).toString();
+  const url = `https://api.rentcast.io/v1${endpoint}?${qs}`;
+  const res = await fetch(url, { headers: { 'X-Api-Key': key, 'Accept': 'application/json' } });
+  if (!res.ok) {
+    const err = await res.text();
+    if (res.status === 401) alert('Invalid API key. Check your RentCast dashboard.');
+    else if (res.status === 429) alert('API rate limit hit. Free tier is 50 calls/month.');
+    else alert('RentCast error: ' + res.status + ' — ' + err);
+    return null;
+  }
+  return res.json();
+}
+
+function guessAddress(name) {
+  if (!name) return null;
+  const match = name.match(/(\d+\s+[\w\s]+?)(\d{5})/);
+  if (match) return match[1].trim() + ', San Antonio, TX ' + match[2];
+  const zipMatch = name.match(/(\d{5})/);
+  const streetMatch = name.match(/(\d+\s+[\w\s]+)/);
+  if (streetMatch && zipMatch) return streetMatch[1].trim() + ', San Antonio, TX ' + zipMatch[1];
+  return null;
+}
+
+function renoSignals(prop) {
+  const signals = [];
+  const now = new Date();
+  if (prop.lastSaleDate) {
+    const sold = new Date(prop.lastSaleDate);
+    const monthsAgo = (now - sold) / (1000 * 60 * 60 * 24 * 30);
+    if (monthsAgo < 6) signals.push({ text: `Sold ${Math.round(monthsAgo)}mo ago`, color: 'var(--yellow)' });
+    else if (monthsAgo < 12) signals.push({ text: `Sold ${Math.round(monthsAgo)}mo ago`, color: 'var(--text-dim)' });
+  }
+  if (prop.lastSalePrice && prop.price) {
+    const appreciation = (prop.price - prop.lastSalePrice) / prop.lastSalePrice;
+    if (appreciation > 0.3) signals.push({ text: `+${(appreciation * 100).toFixed(0)}% from last sale — likely renovated`, color: 'var(--green)' });
+    else if (appreciation > 0.15) signals.push({ text: `+${(appreciation * 100).toFixed(0)}% from last sale — possible updates`, color: 'var(--yellow)' });
+    else if (appreciation < -0.05) signals.push({ text: `${(appreciation * 100).toFixed(0)}% below last sale — distressed?`, color: 'var(--red)' });
+  }
+  if (prop.yearBuilt) {
+    const age = now.getFullYear() - prop.yearBuilt;
+    if (age <= 5) signals.push({ text: `Built ${prop.yearBuilt} (new construction)`, color: 'var(--green)' });
+    else if (age <= 15) signals.push({ text: `Built ${prop.yearBuilt}`, color: 'var(--text-dim)' });
+    else signals.push({ text: `Built ${prop.yearBuilt} (${age}yr old)`, color: 'var(--text-dim)' });
+  }
+  if (prop.propertyType) signals.push({ text: prop.propertyType.replace(/_/g, ' '), color: 'var(--text-dim)' });
+  return signals;
+}
+
+function photoLinks(addr) {
+  const q = encodeURIComponent(addr);
+  return `<div class="comp-photos">
+    <a href="https://www.google.com/maps/search/${q}" target="_blank" class="btn-use-comp" style="text-decoration:none;display:inline-block">Google Maps</a>
+    <a href="https://www.zillow.com/homes/${q}_rb/" target="_blank" class="btn-use-comp" style="text-decoration:none;display:inline-block">Zillow</a>
+    <a href="https://www.redfin.com/search#query=${q}" target="_blank" class="btn-use-comp" style="text-decoration:none;display:inline-block">Redfin</a>
+  </div>`;
+}
+
+function renderSignals(signals) {
+  if (!signals.length) return '';
+  return '<div style="margin-top:4px">' + signals.map(s =>
+    `<div style="font-size:10px;color:${s.color};line-height:1.5">${s.text}</div>`
+  ).join('') + '</div>';
+}
+
+async function pullComps() {
+  const address = document.getElementById('address').value.trim();
+  const sqft = getNum('sqft');
+  const btn = document.getElementById('btnPullComps');
+  const container = document.getElementById('compsResults');
+
+  if (!address || address === 'San Antonio, TX' || address.length < 10) {
+    const name = document.getElementById('name').value.trim();
+    const guessed = guessAddress(name);
+    if (guessed) {
+      document.getElementById('address').value = guessed;
+      return pullComps();
+    }
+    alert('Enter a full street address in the Address field (e.g. "5310 Prairie Flower, San Antonio, TX 78242")');
+    document.getElementById('address').focus();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Pulling...';
+  container.innerHTML = '<div style="padding:12px;color:var(--text-dim);font-size:13px">Fetching comps from RentCast...</div>';
+
+  let rentData = null;
+  let valueData = null;
+  let propData = null;
+  let rentalListings = null;
+
+  const beds = getNum('bedrooms');
+  const baths = getNum('bathrooms');
+  const zipMatch = address.match(/(\d{5})/);
+  const zip = zipMatch ? zipMatch[1] : null;
+
+  const rentalParams = {};
+  if (zip) { rentalParams.zipCode = zip; }
+  else { rentalParams.address = address; }
+  if (beds) rentalParams.bedrooms = beds;
+  if (baths) rentalParams.bathrooms = baths;
+  rentalParams.status = 'Active';
+  rentalParams.limit = 10;
+
+  try {
+    const [rentRes, valueRes, propRes, rentalRes] = await Promise.all([
+      rentcastFetch('/avm/rent/long-term', { address }),
+      rentcastFetch('/avm/value', { address }),
+      rentcastFetch('/properties', { address }),
+      rentcastFetch('/listings/rental/long-term', rentalParams),
+    ]);
+    rentData = rentRes;
+    valueData = valueRes;
+    propData = Array.isArray(propRes) ? propRes[0] : propRes;
+    rentalListings = Array.isArray(rentalRes) ? rentalRes : null;
+  } catch (e) {
+    container.innerHTML = `<div style="padding:12px;color:var(--red);font-size:13px">Error: ${e.message}</div>`;
+    btn.disabled = false;
+    btn.textContent = 'Pull Comps';
+    return;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Pull Comps';
+
+  if (!rentData && !valueData && !propData && !rentalListings) {
+    container.innerHTML = '<div style="padding:12px;color:var(--red);font-size:13px">No data returned. Check the address format.</div>';
+    return;
+  }
+
+  let html = '<div class="comps-panel">';
+
+  // Subject property details
+  if (propData) {
+    html += '<div class="comps-title">Subject Property Details</div><div class="comps-grid">';
+    html += `<div class="comp-card highlight" style="grid-column:1/-1;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">`;
+    html += `<div style="flex:1;min-width:200px">`;
+    html += `<div class="comp-label">${propData.formattedAddress || address}</div>`;
+    const details = [];
+    if (propData.bedrooms) details.push(propData.bedrooms + ' bed');
+    if (propData.bathrooms) details.push(propData.bathrooms + ' bath');
+    if (propData.squareFootage) details.push(propData.squareFootage.toLocaleString() + ' SF');
+    if (propData.lotSize) details.push(propData.lotSize.toLocaleString() + ' SF lot');
+    if (propData.yearBuilt) details.push('Built ' + propData.yearBuilt);
+    if (details.length) html += `<div style="font-size:12px;color:var(--text);margin-top:4px">${details.join(' · ')}</div>`;
+    if (propData.lastSaleDate) html += `<div style="font-size:11px;color:var(--text-dim);margin-top:2px">Last sold: ${new Date(propData.lastSaleDate).toLocaleDateString()} for ${propData.lastSalePrice ? fmt(propData.lastSalePrice) : 'unknown'}</div>`;
+    if (propData.ownerOccupied !== undefined) html += `<div style="font-size:11px;color:var(--text-dim)">Owner occupied: ${propData.ownerOccupied ? 'Yes' : 'No'}</div>`;
+    if (propData.taxAssessment) html += `<div style="font-size:11px;color:var(--text-dim)">Tax assessment: ${fmt(propData.taxAssessment)}</div>`;
+
+    const subjectSignals = renoSignals(Object.assign({}, propData, valueData || {}));
+    html += renderSignals(subjectSignals);
+    html += `</div>`;
+    html += `<div>${photoLinks(propData.formattedAddress || address)}</div>`;
+    html += `</div></div>`;
+  }
+
+  // Rent + value estimates
+  html += '<div class="comps-title" style="margin-top:14px">Estimates</div><div class="comps-grid">';
+
+  if (rentData) {
+    const rent = rentData.rent;
+    const rentLow = rentData.rentRangeLow;
+    const rentHigh = rentData.rentRangeHigh;
+    if (rent) {
+      html += `<div class="comp-card highlight">
+        <div class="comp-label">Rent Estimate</div>
+        <div class="comp-value">${fmt(rent)}/mo</div>
+        <div class="comp-range">Range: ${fmt(rentLow)} — ${fmt(rentHigh)}</div>
+        <button class="btn-use-comp" onclick="useComp('monthlyRent',${rent})">Use ${fmt(rent)}</button>
+        <button class="btn-use-comp" onclick="useComp('monthlyRent',${rentLow})">Use low ${fmt(rentLow)}</button>
+      </div>`;
+    }
+    if (sqft && rent) {
+      html += `<div class="comp-card">
+        <div class="comp-label">Rent per SF</div>
+        <div class="comp-value">$${(rent / sqft).toFixed(2)}/SF</div>
+        <div class="comp-range">Range: $${(rentLow / sqft).toFixed(2)} — $${(rentHigh / sqft).toFixed(2)}/SF</div>
+      </div>`;
+    }
+  }
+
+  if (valueData) {
+    const val = valueData.price;
+    const valLow = valueData.priceRangeLow;
+    const valHigh = valueData.priceRangeHigh;
+    if (val) {
+      html += `<div class="comp-card highlight">
+        <div class="comp-label">Value Estimate (as-is)</div>
+        <div class="comp-value">${fmt(val)}</div>
+        <div class="comp-range">Range: ${fmt(valLow)} — ${fmt(valHigh)}</div>
+        <button class="btn-use-comp" onclick="useComp('arvOverride',${val})">Use as ARV</button>
+        <button class="btn-use-comp" onclick="useComp('arvOverride',${valHigh})">Use high ${fmt(valHigh)}</button>
+      </div>`;
+    }
+    if (sqft && val) {
+      html += `<div class="comp-card">
+        <div class="comp-label">Value per SF</div>
+        <div class="comp-value">$${(val / sqft).toFixed(0)}/SF</div>
+        <div class="comp-range">Range: $${(valLow / sqft).toFixed(0)} — $${(valHigh / sqft).toFixed(0)}/SF</div>
+      </div>`;
+    }
+  }
+  html += '</div>';
+
+  // Comparable sales
+  if (valueData?.comparables?.length > 0) {
+    html += `<div class="comps-title" style="margin-top:14px">Comparable Sales</div><div class="comps-grid">`;
+    valueData.comparables.forEach(c => {
+      const cAddr = c.formattedAddress || c.addressLine1 || 'Unknown';
+      const cPrice = c.price || c.lastSalePrice;
+      const cSqft = c.squareFootage;
+      const cPsf = cSqft && cPrice ? (cPrice / cSqft).toFixed(0) : '—';
+      const cBeds = c.bedrooms ? c.bedrooms + 'bd' : '';
+      const cBaths = c.bathrooms ? c.bathrooms + 'ba' : '';
+      const cDetails = [cBeds, cBaths, cSqft ? cSqft.toLocaleString() + ' SF' : ''].filter(Boolean).join(' · ');
+      const signals = renoSignals(c);
+
+      html += `<div class="comp-card">
+        <div class="comp-label">${cAddr}</div>
+        <div class="comp-value">${cPrice ? fmt(cPrice) : 'N/A'}</div>
+        <div class="comp-range">${cDetails} ${cPsf !== '—' ? '· $' + cPsf + '/SF' : ''}</div>`;
+      if (c.lastSaleDate) html += `<div style="font-size:10px;color:var(--text-dim)">Sold: ${new Date(c.lastSaleDate).toLocaleDateString()}</div>`;
+      html += renderSignals(signals);
+      html += photoLinks(cAddr);
+      if (cPrice) html += `<button class="btn-use-comp" onclick="useComp('arvOverride',${cPrice})">Use as ARV</button>`;
+      html += `</div>`;
+    });
+    html += '</div>';
+  }
+
+  // Rental comps
+  if (rentalListings && rentalListings.length > 0) {
+    html += `<div class="comps-title" style="margin-top:14px">Rental Comps (Active Listings)</div><div class="comps-grid">`;
+    rentalListings.forEach(r => {
+      const rAddr = r.formattedAddress || r.addressLine1 || 'Unknown';
+      const rRent = r.price || r.rent;
+      const rSqft = r.squareFootage;
+      const rBeds = r.bedrooms ? r.bedrooms + 'bd' : '';
+      const rBaths = r.bathrooms ? r.bathrooms + 'ba' : '';
+      const rDetails = [rBeds, rBaths, rSqft ? rSqft.toLocaleString() + ' SF' : ''].filter(Boolean).join(' · ');
+      const rPsf = rSqft && rRent ? (rRent / rSqft).toFixed(2) : null;
+      const listedDate = r.listedDate ? new Date(r.listedDate).toLocaleDateString() : null;
+      const daysOnMarket = r.daysOnMarket;
+
+      html += `<div class="comp-card">
+        <div class="comp-label">${rAddr}</div>
+        <div class="comp-value">${rRent ? fmt(rRent) + '/mo' : 'N/A'}</div>
+        <div class="comp-range">${rDetails}${rPsf ? ' · $' + rPsf + '/SF' : ''}</div>`;
+      if (listedDate) html += `<div style="font-size:10px;color:var(--text-dim)">Listed: ${listedDate}${daysOnMarket ? ' (' + daysOnMarket + ' days)' : ''}</div>`;
+      html += photoLinks(rAddr);
+      if (rRent) html += `<button class="btn-use-comp" onclick="useComp('monthlyRent',${rRent})">Use ${fmt(rRent)}</button>`;
+      html += `</div>`;
+    });
+    html += '</div>';
+  }
+
+  if (!rentData?.rent && !valueData?.price && !propData && (!rentalListings || rentalListings.length === 0)) {
+    html += `<div class="comp-card"><div class="comp-label">No estimates available for this address. Try a more specific address with zip code.</div></div>`;
+  }
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function useComp(fieldId, value) {
+  document.getElementById(fieldId).value = value;
+  calculate();
+}
+
+// --- Pending Deal Auto-Loader ---
+let _lastPendingDeal = null;
+
+function loadPendingDeal(p) {
+  document.getElementById('name').value = p.name || '';
+  document.getElementById('address').value = p.address || '';
+  document.getElementById('bedrooms').value = p.beds || '';
+  document.getElementById('bathrooms').value = p.baths || '';
+  document.getElementById('sqft').value = p.sqft || '';
+  document.getElementById('purchasePrice').value = p.purchasePrice || '';
+  document.getElementById('renovatedCompPsf').value = p.renovatedCompPsf || '';
+  document.getElementById('arvOverride').value = p.arvOverride || '';
+  document.getElementById('rehabTier').value = p.rehabTier || 'moderate';
+  document.getElementById('rehabPsfOverride').value = p.rehabPsfOverride || '';
+  document.getElementById('rehabTotalOverride').value = p.rehabTotalOverride || '';
+  document.getElementById('contingencyPct').value = p.contingencyPct ?? 12;
+  document.getElementById('monthlyRent').value = p.monthlyRent || '';
+  document.getElementById('sellerCurrentTax').value = p.sellerCurrentTax || '';
+  document.getElementById('taxBasisOverride').value = p.taxBasisOverride || '';
+  addNewProperty();
+  document.querySelector('.inputs-panel').scrollIntoView({behavior:'smooth'});
+}
+
+function checkPendingDeal() {
+  fetch('/pending-deal.json?t=' + Date.now())
+    .then(r => { if (!r.ok) throw 0; return r.text(); })
+    .then(text => {
+      if (text !== _lastPendingDeal) {
+        _lastPendingDeal = text;
+        loadPendingDeal(JSON.parse(text));
+      }
+    })
+    .catch(() => {});
+}
+
+setInterval(checkPendingDeal, 3000);
+checkPendingDeal();
+
+// --- DSCR Scan Sheet ---
+function renderScanSheet() {
+  const arvs = [150000,175000,200000,225000,250000,275000,300000,350000,400000];
+  const rates = [6.0,6.5,7.0,7.5,8.0,8.5,9.0];
+  const termYrs = parseFloat(document.getElementById('scanTerm').value) || 30;
+  const taxPct = parseFloat(document.getElementById('scanTaxRate').value) || 1.9;
+  const insMo = parseFloat(document.getElementById('scanInsurance').value) || 175;
+  const ltv = parseFloat(document.getElementById('scanLtv').value) || 75;
+
+  function scanPmt(r,n,pv) { if(r===0) return pv/n; const x=Math.pow(1+r,n); return pv*r*x/(x-1); }
+
+  let html = '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:8px 6px;color:var(--text-dim);font-size:12px;border-bottom:2px solid var(--border)">ARV</th>';
+  rates.forEach(r => { html += '<th style="text-align:center;padding:8px 6px;color:var(--text-dim);font-size:12px;border-bottom:2px solid var(--border)">' + r.toFixed(1) + '%</th>'; });
+  html += '</tr></thead><tbody>';
+
+  arvs.forEach(arv => {
+    const label = '$' + (arv/1000).toFixed(0) + 'K';
+    html += '<tr><td style="text-align:left;padding:7px 6px;font-weight:600;color:var(--text-dim);font-size:12px;border-bottom:1px solid var(--border)">' + label + '</td>';
+    rates.forEach(rate => {
+      const loan = arv * (ltv/100);
+      const mr = rate/100/12;
+      const n = termYrs * 12;
+      const pi = scanPmt(mr, n, loan);
+      const tax = (arv * (taxPct/100)) / 12;
+      const rent = Math.ceil(pi + tax + insMo);
+      html += '<td style="text-align:center;padding:7px 6px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums">$' + rent.toLocaleString() + '</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('scanSheetTable').innerHTML = html;
+}
+
+// --- Init ---
+initPresets();
+updateCardBadges();
+loadApiKey();
+renderComparison();
+renderScanSheet();
+</script>
+</body>
+</html>
