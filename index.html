@@ -642,6 +642,7 @@
   .compare-header h2 { margin-bottom: 0; }
 
   .compare-table {
+    min-width: 500px;
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
@@ -1082,7 +1083,7 @@
         <h2>Saved Deals Comparison</h2>
         <button class="btn-danger" onclick="clearAllDeals()">Clear All</button>
       </div>
-      <div id="compareContent"></div>
+      <div id="compareContent" style="overflow-x:auto;-webkit-overflow-scrolling:touch"></div>
     </div>
   </div>
 
