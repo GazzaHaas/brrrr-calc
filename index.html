@@ -331,9 +331,8 @@
   }
 
   .results-table th, .results-table td {
-    padding: 6px 12px;
+    padding: 6px 8px;
     border-bottom: 1px solid var(--border);
-    white-space: nowrap;
   }
 
   .results-table th {
@@ -1572,7 +1571,7 @@ function calculate() {
   const cocAnnual = r.totalMonthlyOpex > 0 ? r.annualCashflowAfterOpex : r.annualCashflow;
   const trueCashStyle = r.trueCashLeft <= 0 ? 'color:var(--green)' : '';
 
-  html += `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="results-table"><thead><tr><th>Metric</th><th>${r.name || 'Deal'}</th></tr></thead><tbody>`;
+  html += `<table class="results-table"><thead><tr><th>Metric</th><th>${r.name || 'Deal'}</th></tr></thead><tbody>`;
 
   // Key Metrics
   html += tGroup('Key Metrics');
@@ -1640,7 +1639,7 @@ function calculate() {
   html += tRow('TRUE Cash Left in Deal', `<span style="${trueCashStyle}">${fmt(r.trueCashLeft)}</span>`);
   if (r.trueCashLeft <= 0) html += tRow('', `<span style="color:var(--green);font-size:11px">Cash back at refi</span>`);
 
-  html += `</tbody></table></div>`;
+  html += `</tbody></table>`;
 
   // Rate comparison widget
   html += `<div class="rate-widget">`;
